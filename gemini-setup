@@ -1,0 +1,39 @@
+#!/bin/bash
+
+GEMINI_DIR="$HOME/.gemini"
+ENV_FILE="$GEMINI_DIR/.env"
+
+echo "--- Gemini Slurm Diagnostic Setup ---"
+echo "This will configure your Google API key for automated job debugging."
+
+# 1. Create directory with private permissions
+if [ ! -d "$GEMINI_DIR" ]; then
+    mkdir -m 700 "$GEMINI_DIR"
+    echo "Created secure directory $GEMINI_DIR"
+fi
+
+# 2. Check for existing key
+if [ -f "$ENV_FILE" ]; then
+    echo "An API key is already configured."
+    read -p "Do you want to overwrite it? (y/n): " choice
+    [[ "$choice" != "y" ]] && echo "Exiting." && exit 0
+fi
+
+# 3. Prompt for key
+echo ""
+echo "Please enter your Google API Key:"
+echo "(You can get one at https://aistudio.google.com/)"
+read -s -p "API Key: " USER_KEY
+echo -e "\n"
+
+# 4. Save and secure
+# We save both versions to ensure compatibility with different CLI tools
+echo "GOOGLE_API_KEY=$USER_KEY" > "$ENV_FILE"
+echo "GEMINI_API_KEY=$USER_KEY" >> "$ENV_FILE"
+chmod 600 "$ENV_FILE"
+
+# Clean up the variable from this session's memory
+unset USER_KEY
+
+echo "Success! Your key is saved securely."
+echo "You can now load the module: module load slurmjob-diag"

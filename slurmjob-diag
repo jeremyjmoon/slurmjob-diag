@@ -1,0 +1,31 @@
+#!/bin/bash
+# /opt/cluster/bin/slurmjob-diag
+
+if [ -z "$GOOGLE_API_KEY" ]; then
+    echo "Error: API key not loaded. Run 'gemini-setup' and then 'module load gemini-diag'."
+    exit 1
+fi
+
+LOG_FILE=$1
+if [ -z "$LOG_FILE" ] || [ ! -f "$LOG_FILE" ]; then
+    echo "Usage: slurmjob-diag <slurm-log-file>"
+    exit 1
+fi
+
+# Extract Job ID for hardware telemetry
+JOBID=$(echo "$LOG_FILE" | grep -oP '\d+' | head -n 1)
+
+echo "--- Running AI Diagnosis for $LOG_FILE ---"
+
+(
+  if [ ! -z "$JOBID" ]; then
+      echo "SLURM STATS FOR JOB $JOBID:"
+      sacct -j "$JOBID" --format=JobID,State,ExitCode,MaxRSS,ReqMem,Reason -p 2>/dev/null
+  fi
+  echo -e "\nLOG TAIL:"
+  tail -n 50 "$LOG_FILE"
+) | gemini --model gemini-2.5-flash-lite "Identify the root cause of this Slurm job failure. 
+If MaxRSS is close to ReqMem, suggest increasing memory. 
+If it's a code crash, identify the line/error. 
+Keep the answer under 5 sentences."
+
